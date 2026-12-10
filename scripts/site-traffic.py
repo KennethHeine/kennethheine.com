@@ -4,15 +4,37 @@ import argparse
 import json
 import subprocess
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, time, timedelta, timezone
 from pathlib import Path
 
 
 METRICS = {"SiteHits": "Site hits", "BytesSent": "Bytes sent", "SiteErrors": "Site errors"}
+DAY = timedelta(days=1)
+DAILY_INTERVALS = ("P1D", "PT24H", "1 day, 0:00:00")
 
 
-def summarize(payload, days):
+def utc_timestamp(value):
+    try:
+        timestamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except (AttributeError, ValueError):
+        raise ValueError("Invalid timestamp in Azure metrics response") from None
+    if timestamp.tzinfo is None:
+        raise ValueError("Timestamp in Azure metrics response has no timezone")
+    return timestamp.astimezone(timezone.utc)
+
+
+def summarize(payload, start, end):
     """Keep missing measurements distinct from measured zeros."""
+    if payload.get("interval") not in DAILY_INTERVALS:
+        raise ValueError("Azure did not return one-day metric buckets")
+    span = payload.get("timespan")
+    if not isinstance(span, str) or span.count("/") != 1:
+        raise ValueError("Azure did not return a valid metrics timespan")
+    covered_start, covered_end = map(utc_timestamp, span.split("/"))
+    if covered_end <= covered_start:
+        raise ValueError("Azure returned an empty or reversed metrics timespan")
+
+    days = (end - start).days
     rows = []
     for name, label in METRICS.items():
         metric = next((m for m in payload.get("value", []) if m["name"]["value"] == name), None)
@@ -22,9 +44,27 @@ def summarize(payload, days):
         if len(series) > 1:
             raise ValueError(f"Unexpected split series for {name}; refusing to double-count")
         points = series[0].get("data", []) if series else []
-        measured = [p for p in points if isinstance(p.get("total"), (int, float))]
-        rows.append({"metric": label, "total": sum(p["total"] for p in measured) if measured else None,
-                     "measured_days": len(measured), "requested_days": days})
+        measured = {}
+        for point in points:
+            total = point.get("total")
+            if not isinstance(total, (int, float)):
+                continue
+            timestamp = utc_timestamp(point.get("timeStamp"))
+            if not start <= timestamp < end:
+                continue
+            if timestamp.time() != time.min:
+                raise ValueError(f"Azure did not align {name} to UTC midnight")
+            if timestamp < covered_start or timestamp + DAY > covered_end:
+                continue
+            if timestamp in measured:
+                raise ValueError(f"Azure returned duplicate {name} buckets for {timestamp.date()}")
+            measured[timestamp] = total
+        rows.append({
+            "metric": label,
+            "total": sum(measured.values()) if measured else None,
+            "measured_days": len(measured),
+            "requested_days": days,
+        })
     return rows
 
 
@@ -40,13 +80,13 @@ def main():
     result = subprocess.run([
         "az", "monitor", "metrics", "list", "--resource", config["resourceId"],
         "--subscription", config["subscriptionId"], "--metric", *METRICS,
-        "--aggregation", "Total", "--interval", "P1D",
+        "--aggregation", "Total", "--interval", "PT24H",
         "--start-time", iso(start), "--end-time", iso(end), "--output", "json",
         "--only-show-errors",
     ], capture_output=True, text=True, check=False, timeout=120)
     if result.returncode:
         raise RuntimeError("Azure metrics read failed. Check az login and Monitoring Reader access.\n" + result.stderr.strip())
-    rows = summarize(json.loads(result.stdout), args.days)
+    rows = summarize(json.loads(result.stdout), start, end)
     if args.json:
         print(json.dumps({"start_utc": iso(start), "end_utc_exclusive": iso(end), "metrics": rows}, indent=2))
         return
