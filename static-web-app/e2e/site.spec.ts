@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Navigation', () => {
-  test('returns keyboard focus to the mobile menu button after Escape', async ({
+  test('opens the mobile menu from the skip link and returns focus after Escape', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 667 });
@@ -9,8 +9,19 @@ test.describe('Navigation', () => {
     const opener = page.getByRole('button', {
       name: 'Open main navigation menu',
     });
-    await opener.click();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(
+      page.getByRole('link', { name: 'Skip to navigation' })
+    ).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(opener).toBeFocused();
+
+    await page.keyboard.press('Enter');
     await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Close navigation menu' })
+    ).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(opener).toBeFocused();
