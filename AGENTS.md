@@ -78,8 +78,8 @@ The site has one committed aesthetic: precision-engineering editorial.
   `dependabot-auto-merge.yml` keys on the green "Deploy Web App" run to
   enable auto-merge (squash).
 - Dependabot (`.github/dependabot.yml`): daily npm, weekly actions.
-  **eslint majors are ignored** (2026-06: plugin ecosystem doesn't support
-  eslint 10 yet — `eslint-plugin-import-x` et al.; revisit later).
+  **eslint and @eslint/js major updates are ignored together.** Upgrade both
+  when the configured plugins support the new ESLint major.
   TypeScript major updates are also ignored to retain the 5.x toolchain.
 - Infra changes: edit `infra/*.bicep` and push — `deploy-infra.yml` deploys
   via OIDC. Never deploy by hand. Static Web App SKU is parameterized

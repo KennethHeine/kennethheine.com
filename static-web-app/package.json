@@ -71,5 +71,12 @@
     "azure-static-web-apps"
   ],
   "author": "Kenneth Heine",
-  "license": "MIT"
+  "license": "MIT",
+  "overrides": {
+    "@mapbox/rehype-prism": {
+      "refractor@3.6.0": {
+        "prismjs": "1.30.0"
+      }
+    }
+  }
 }
