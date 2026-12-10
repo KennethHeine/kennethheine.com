@@ -139,7 +139,9 @@ CLI's default subscription or creates resources. Run it from any directory.
 - **Site errors** can have no measurements. Missing data is shown as **No data**,
   never converted to zero. A partial total only covers the reported days.
 - Date ranges use complete **UTC days**, with an exclusive end at midnight
-  today. They are not Danish calendar days.
+  today. The report counts UTC days that fall fully within both the requested
+  period and Azure's returned timespan. Duplicate measurements for a counted
+  day stop the report.
 
 These metrics cannot tell how many distinct humans visited, which pages they
 read, or where they came from. Historical visitor counts cannot be reconstructed
