@@ -164,6 +164,26 @@ describe('SkipLinks', () => {
     expect(mockFocus).toHaveBeenCalledTimes(3);
   });
 
+  it.each([true, false])(
+    'focuses the navigation target when the mobile toggle visibility is %s',
+    mobileVisible => {
+      const nav = document.createElement('nav');
+      nav.id = 'main-navigation';
+      nav.tabIndex = -1;
+      const mobileToggle = document.createElement('button');
+      mobileToggle.id = 'mobile-navigation-toggle';
+      jest.spyOn(mobileToggle, 'getClientRects').mockReturnValue({
+        length: Number(mobileVisible),
+      } as DOMRectList);
+      document.body.append(nav, mobileToggle);
+
+      render(<SkipLinks />);
+      fireEvent.click(screen.getByRole('link', { name: 'Skip to navigation' }));
+
+      expect(mobileVisible ? mobileToggle : nav).toHaveFocus();
+    }
+  );
+
   it('has proper dark mode styling', () => {
     render(<SkipLinks />);
     const skipLink = screen.getByRole('link', {

@@ -21,6 +21,7 @@ export function SkipLinks() {
     {
       href: '#main-navigation',
       label: 'Skip to navigation',
+      mobileTargetId: 'mobile-navigation-toggle',
     },
     {
       href: '#footer',
@@ -52,10 +53,15 @@ export function SkipLinks() {
           )}
           onClick={e => {
             e.preventDefault();
-            const target = document.querySelector(link.href);
+            const mobileTarget = link.mobileTargetId
+              ? document.getElementById(link.mobileTargetId)
+              : null;
+            const target = mobileTarget?.getClientRects().length
+              ? mobileTarget
+              : document.querySelector<HTMLElement>(link.href);
             if (target) {
               // Focus the target element
-              (target as HTMLElement).focus();
+              target.focus();
               // Also scroll to ensure visibility
               target.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }

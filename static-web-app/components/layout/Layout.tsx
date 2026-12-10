@@ -106,6 +106,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
               {/* Mobile menu button */}
               <button
+                id='mobile-navigation-toggle'
                 type='button'
                 className={`md:hidden min-w-11 min-h-11 p-2.5 rounded-md ${hoverStyles.button('subtle')} ${buttonFocusStyles}`}
                 onClick={() => setMobileMenuOpen(true)}
