@@ -18,6 +18,9 @@ updates:
     ignore:
       - dependency-name: "eslint"
         update-types: ["version-update:semver-major"]
+      # @eslint/js 10 requires ESLint 10. Update these two majors together.
+      - dependency-name: "@eslint/js"
+        update-types: ["version-update:semver-major"]
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
     # Group updates in a single pull request when possible
